@@ -1,36 +1,32 @@
 const express = require('express');
-const { Article, CATEGORIES } = require('../models/Article');
+const { Article } = require('../models/Article');
 const { getDBStatus } = require('../config/db');
 const { runIngestion, getIngestionStatus } = require('../services/newsFetcher');
+const { generateDailyBriefing } = require('../services/aiSummarizer');
 
 const router = express.Router();
 
-// GET /api/categories
-router.get('/categories', async (req, res, next) => {
+// GET /api/briefing/today - single daily AI news summary briefing
+router.get('/briefing/today', async (req, res, next) => {
   try {
     if (!getDBStatus().connected) {
-      return res.status(200).json({
-        categories: CATEGORIES,
-        counts: {},
+      return res.status(503).json({
+        error: 'Database is currently unavailable. Please try again shortly.',
       });
     }
 
-    const aggregated = await Article.aggregate([
-      { $group: { _id: '$category', count: { $sum: 1 } } },
-    ]);
+    const briefing = await generateDailyBriefing({ force: false });
 
-    const counts = {};
-    for (const row of aggregated) {
-      counts[row._id] = row.count;
-    }
-
-    return res.status(200).json({ categories: CATEGORIES, counts });
+    return res.status(200).json({
+      briefing,
+      ingestion: getIngestionStatus(),
+    });
   } catch (err) {
     return next(err);
   }
 });
 
-// GET /api/news?category=Technology&page=1&limit=12
+// GET /api/news?page=1&limit=12 - AI-only articles endpoint (kept for API/future use)
 router.get('/news', async (req, res, next) => {
   try {
     if (!getDBStatus().connected) {
@@ -39,7 +35,6 @@ router.get('/news', async (req, res, next) => {
       });
     }
 
-    const { category } = req.query;
     const rawPage = Number(req.query.page || 1);
     const rawLimit = Number(req.query.limit || 12);
 
@@ -50,17 +45,7 @@ router.get('/news', async (req, res, next) => {
       return res.status(400).json({ error: 'Query parameter "limit" must be between 1 and 50.' });
     }
 
-    const filter = {};
-    if (category && category !== 'All') {
-      const matched = CATEGORIES.find((c) => c.toLowerCase() === String(category).toLowerCase());
-      if (!matched) {
-        return res.status(400).json({
-          error: `Invalid category. Allowed values: All, ${CATEGORIES.join(', ')}`,
-        });
-      }
-      filter.category = matched;
-    }
-
+    const filter = { category: 'AI' };
     const skip = (rawPage - 1) * rawLimit;
 
     const [articles, total] = await Promise.all([
@@ -89,7 +74,7 @@ router.get('/news', async (req, res, next) => {
   }
 });
 
-// POST /api/news/ingest - manual refresh endpoint for MVP testing
+// POST /api/news/ingest - fetch AI feeds & regenerate today's briefing
 router.post('/news/ingest', async (req, res, next) => {
   try {
     if (!getDBStatus().connected) {

@@ -3,39 +3,35 @@ const { Article } = require('../models/Article');
 const { getDBStatus } = require('../config/db');
 const config = require('../config/env');
 const logger = require('../utils/logger');
+const { generateDailyBriefing } = require('./aiSummarizer');
 
 const FEEDS = [
   {
-    category: 'Technology',
-    source: 'BBC Technology',
-    url: 'https://feeds.bbci.co.uk/news/technology/rss.xml',
+    category: 'AI',
+    source: 'TechCrunch AI',
+    url: 'https://techcrunch.com/category/artificial-intelligence/feed/',
   },
   {
-    category: 'Business',
-    source: 'BBC Business',
-    url: 'https://feeds.bbci.co.uk/news/business/rss.xml',
+    category: 'AI',
+    source: 'MIT Technology Review',
+    url: 'https://www.technologyreview.com/topic/artificial-intelligence/feed',
   },
   {
-    category: 'World',
-    source: 'BBC World',
-    url: 'https://feeds.bbci.co.uk/news/world/rss.xml',
+    category: 'AI',
+    source: 'The Verge AI',
+    url: 'https://www.theverge.com/rss/ai-artificial-intelligence/index.xml',
   },
   {
-    category: 'India',
-    source: 'BBC India',
-    url: 'https://feeds.bbci.co.uk/news/world/asia/india/rss.xml',
-  },
-  {
-    category: 'Sports',
-    source: 'BBC Sport',
-    url: 'https://feeds.bbci.co.uk/sport/rss.xml',
+    category: 'AI',
+    source: 'Google News AI',
+    url: 'https://news.google.com/rss/search?q=artificial+intelligence+when:1d&hl=en-US&gl=US&ceid=US:en',
   },
 ];
 
 const parser = new Parser({
   timeout: config.feedTimeoutMs,
   headers: {
-    'User-Agent': 'AI-News-Reporter-MVP/1.0',
+    'User-Agent': 'AI-News-Reporter-MVP/1.0 (+https://localhost)',
   },
   customFields: {
     item: [
@@ -60,7 +56,7 @@ function stripHtml(text = '') {
     .trim();
 }
 
-function truncateSummary(text, maxWords = 60) {
+function truncateSummary(text, maxWords = 50) {
   const cleaned = stripHtml(text);
   if (!cleaned) return '';
   const words = cleaned.split(' ');
@@ -109,7 +105,7 @@ function mapFeedItem(item, feed) {
     summary,
     originalUrl,
     source: feed.source,
-    category: feed.category,
+    category: 'AI',
     imageUrl: extractImageUrl(item),
     publishedAt,
   };
@@ -117,7 +113,7 @@ function mapFeedItem(item, feed) {
 
 async function ingestFeed(feed) {
   const parsed = await parser.parseURL(feed.url);
-  const items = Array.isArray(parsed.items) ? parsed.items.slice(0, 20) : [];
+  const items = Array.isArray(parsed.items) ? parsed.items.slice(0, 15) : [];
 
   let fetched = 0;
   let inserted = 0;
@@ -144,7 +140,7 @@ async function ingestFeed(feed) {
     }
   }
 
-  return { source: feed.source, category: feed.category, fetched, inserted, skipped };
+  return { source: feed.source, category: 'AI', fetched, inserted, skipped };
 }
 
 async function runIngestion() {
@@ -186,17 +182,20 @@ async function runIngestion() {
         summary.failedFeeds += 1;
         summary.feeds.push({
           source: feed.source,
-          category: feed.category,
+          category: 'AI',
           status: 'error',
           error: outcome.reason ? outcome.reason.message : 'Unknown error',
         });
         logger.error('feed_ingestion_failed', {
           source: feed.source,
-          category: feed.category,
+          category: 'AI',
           error: outcome.reason ? outcome.reason.message : 'Unknown error',
         });
       }
     });
+
+    // Rebuild today's single Daily AI Briefing from the latest deduplicated AI articles
+    const briefing = await generateDailyBriefing({ force: true });
 
     const durationMs = Date.now() - startedAt;
     ingestionState.lastStats = { ...summary, durationMs };
@@ -217,7 +216,7 @@ async function runIngestion() {
       durationMs,
     });
 
-    return { skipped: false, ...summary, durationMs };
+    return { skipped: false, ...summary, durationMs, briefing };
   } catch (err) {
     ingestionState.lastError = err.message;
     logger.error('ingestion_failed', { error: err.message });

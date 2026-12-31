@@ -10,19 +10,21 @@ A public-facing, Inshorts-style AI News Reporter built with the **MERN stack** (
 
 ```text
 React + Vite Frontend (port 5173)
+   └── Single Daily AI News Briefing view
         │  REST API
         ▼
 Node.js + Express 5 Backend (port 5000)
    ├── /health, /health/live, /health/ready
-   ├── /api/categories
-   ├── /api/news?category=...&page=1&limit=12
-   └── /api/news/ingest (manual sync trigger)
+   ├── /api/briefing/today (cached daily AI summary)
+   ├── /api/news (AI-only articles)
+   └── /api/news/ingest (fetch feeds & rebuild briefing)
         │
         ▼
-MongoDB (Article collection with unique originalUrl index)
+MongoDB Atlas (Article + DailyBriefing collections)
         ▲
         │
-RSS Ingestion Worker (BBC Technology, Business, World, India, Sport)
+AI RSS Ingestion Worker
+   ├── TechCrunch AI, MIT Technology Review, The Verge AI, Google News AI
    ├── Runs embedded inside backend when ENABLE_EMBEDDED_WORKER=true
    └── Runs standalone via `npm run worker` (for Docker / Kubernetes)
 ```

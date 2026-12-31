@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 
-const CATEGORIES = ['Technology', 'Business', 'World', 'India', 'Sports'];
+const CATEGORIES = ['AI'];
 
 const articleSchema = new mongoose.Schema(
   {
@@ -30,6 +30,7 @@ const articleSchema = new mongoose.Schema(
     category: {
       type: String,
       required: true,
+      default: 'AI',
       enum: CATEGORIES,
       index: true,
     },
@@ -43,7 +44,7 @@ const articleSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
-    // Reserved for Phase 2 AI summarization caching so we never pay twice for the same article
+    // Reserved for plug-in AI summarization caching
     aiSummary: {
       type: String,
       default: null,

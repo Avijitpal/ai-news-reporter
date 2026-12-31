@@ -17,20 +17,8 @@ async function parseJsonOrThrow(response) {
   return payload;
 }
 
-export async function fetchCategories() {
-  const response = await fetch(`${API_BASE_URL}/api/categories`);
-  return parseJsonOrThrow(response);
-}
-
-export async function fetchNews({ category = 'All', page = 1, limit = 12 } = {}) {
-  const params = new URLSearchParams({
-    page: String(page),
-    limit: String(limit),
-  });
-  if (category && category !== 'All') {
-    params.set('category', category);
-  }
-  const response = await fetch(`${API_BASE_URL}/api/news?${params.toString()}`);
+export async function fetchTodayBriefing() {
+  const response = await fetch(`${API_BASE_URL}/api/briefing/today`);
   return parseJsonOrThrow(response);
 }
 
@@ -39,10 +27,4 @@ export async function triggerIngestion() {
     method: 'POST',
   });
   return parseJsonOrThrow(response);
-}
-
-export async function fetchHealth() {
-  const response = await fetch(`${API_BASE_URL}/health`);
-  const data = await response.json().catch(() => ({}));
-  return { ok: response.ok, status: response.status, data };
 }
