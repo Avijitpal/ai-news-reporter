@@ -1,0 +1,28 @@
+{
+  "name": "ai-news-reporter-backend",
+  "version": "1.0.0",
+  "description": "Backend REST API and news ingestion worker for AI News Reporter",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon --watch src --watch .env src/server.js",
+    "worker": "node src/jobs/ingestWorker.js"
+  },
+  "keywords": [
+    "mern",
+    "news",
+    "sre"
+  ],
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "mongoose": "^9.14.2",
+    "node-cron": "^4.7.0",
+    "rss-parser": "^3.13.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.15"
+  }
+}
