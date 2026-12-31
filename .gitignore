@@ -1,0 +1,22 @@
+# Dependencies (recreated with npm install)
+node_modules/
+
+# Environment variables and secrets (NEVER commit these!)
+.env
+.env.*
+!.env.example
+
+# Build outputs
+dist/
+build/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS and Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,192 @@
+================================================================================
+AI NEWS REPORTER - SRE PORTFOLIO PROJECT TRACKER
+================================================================================
+Rule: Whenever the user says "Thats all for today", update this file and mark
+completed tasks as [x] with the session date, then commit/note progress.
+
+Legend:
+  [x] Done
+  [~] In Progress
+  [ ] Pending
+
+Last Updated: 2026-12-28
+Current Phase: Phase 1 - MVP Application
+Current Task:  Initialize isolated Git repository (git init -b main)
+
+--------------------------------------------------------------------------------
+PHASE 1 - MVP APPLICATION
+--------------------------------------------------------------------------------
+Milestone 1.1 - Environment & Git Setup
+  [x] Verify Node.js version (v22.16.0)
+  [x] Verify npm version (11.5.2)
+  [x] Verify Git version (2.44.0.windows.1)
+  [x] Check Git repository root (caught home dir C:/Users/AVIJIT/.git)
+  [~] Initialize isolated Git repository in project folder (git init -b main)
+  [ ] Create .gitignore (exclude node_modules, .env, logs, dist, etc.)
+  [ ] Create base folder structure (backend/, frontend/, docs/, etc.)
+  [ ] Create initial README.md and first Git commit
+
+Milestone 1.2 - Backend Skeleton & Health Check
+  [ ] Initialize Node.js project in backend/ (npm init)
+  [ ] Install backend dependencies (express, cors, dotenv, etc.)
+  [ ] Create backend folder structure (config, models, routes, services, jobs)
+  [ ] Create .env.example and local .env configuration
+  [ ] Implement environment variable validation & structured logging
+  [ ] Create Express server entry point (src/server.js)
+  [ ] Add /health endpoint and basic error-handling middleware
+  [ ] Test backend server and /health endpoint locally
+
+Milestone 1.3 - MongoDB Connection & Article Schema
+  [ ] Choose and set up MongoDB (local or MongoDB Atlas free tier)
+  [ ] Install Mongoose and configure database connection with retry/error logs
+  [ ] Design Article schema (title, summary, originalUrl, source, category, publishedAt)
+  [ ] Add unique constraint / deduplication index on originalUrl
+  [ ] Update /health endpoint to reflect MongoDB connection status
+  [ ] Verify MongoDB connection and schema locally
+
+Milestone 1.4 - News Ingestion Service
+  [ ] Select reliable news provider(s) (RSS feeds and/or free-tier News API)
+  [ ] Install RSS/HTTP parsing dependencies
+  [ ] Implement news fetching service for categories (Technology, Business, World, India, Sports)
+  [ ] Validate external API/RSS responses and handle malformed items
+  [ ] Implement deduplication logic before saving to MongoDB
+  [ ] Handle external provider timeouts, failures, and rate limits
+  [ ] Test ingestion script and verify saved articles in MongoDB
+
+Milestone 1.5 - News REST API
+  [ ] Create GET /api/news endpoint (sorted by latest published date)
+  [ ] Add category filtering query parameter (?category=Technology)
+  [ ] Add pagination support (?page=1&limit=20)
+  [ ] Add GET /api/categories endpoint
+  [ ] Validate query parameters and return consistent error responses
+  [ ] Test all API endpoints and edge cases
+
+Milestone 1.6 - Scheduled Background Worker
+  [ ] Create scheduled ingestion job (periodic fetch)
+  [ ] Ensure graceful shutdown handling (SIGINT / SIGTERM)
+  [ ] Add ingestion logging (fetched, inserted, skipped duplicates, failed)
+  [ ] Verify duplicate articles are not created across repeated runs
+  [ ] Add simple ingestion status tracking (last successful run)
+
+Milestone 1.7 - React + Vite Frontend (Inshorts-style UI)
+  [ ] Initialize React + Vite project in frontend/
+  [ ] Configure styling (CSS or Tailwind CSS)
+  [ ] Build API client service using environment-based API URL
+  [ ] Build responsive NewsCard component (headline, short summary, source, date, link)
+  [ ] Build CategoryBar component (All, Technology, Business, World, India, Sports)
+  [ ] Add loading, empty, and error states
+  [ ] Add attribution notice clearly linking to original news sources
+  [ ] Test responsive layout on desktop and mobile viewports
+
+Milestone 1.8 - MVP End-to-End Test & Review
+  [ ] Run backend, MongoDB, worker, and frontend together end-to-end
+  [ ] Verify news ingestion, deduplication, category filters, and source links
+  [ ] Update README.md with local setup instructions
+  [ ] Complete Phase 1 SRE interview Q&A review
+
+--------------------------------------------------------------------------------
+PHASE 2 - AI CAPABILITIES
+--------------------------------------------------------------------------------
+  [ ] Select AI API provider (free-tier/low-cost) and configure key server-side
+  [ ] Implement AI summarization service (Inshorts-style short summary)
+  [ ] Implement concise headline generation
+  [ ] Label AI-generated summaries clearly (do not present as verified facts)
+  [ ] Preserve original article text/link and source attribution
+  [ ] Avoid duplicate summaries and unnecessary AI API calls (cache/flag in DB)
+  [ ] Implement AI API timeouts, retries, and graceful fallback
+  [ ] Add daily news briefing feature/endpoint and UI view
+  [ ] Complete Phase 2 SRE interview Q&A review
+
+--------------------------------------------------------------------------------
+PHASE 3 - DOCKER & CONTAINERIZATION
+--------------------------------------------------------------------------------
+  [ ] Write Dockerfile for backend (multi-stage, non-root user, health check)
+  [ ] Write Dockerfile for frontend (multi-stage build, non-root nginx/server)
+  [ ] Add .dockerignore files for backend and frontend
+  [ ] Create Docker Compose setup (frontend, backend, worker, MongoDB)
+  [ ] Configure persistent volume for MongoDB data
+  [ ] Configure container health checks and restart policies
+  [ ] Manage environment variables securely (no hardcoded secrets)
+  [ ] Test full stack locally via Docker Compose
+  [ ] Complete Phase 3 SRE interview Q&A review
+
+--------------------------------------------------------------------------------
+PHASE 4 - KUBERNETES (k3d Local Cluster)
+--------------------------------------------------------------------------------
+  [ ] Install and verify kubectl, k3d (and Helm when needed)
+  [ ] Create local k3d cluster
+  [ ] Create Kubernetes Namespace for the project
+  [ ] Create ConfigMaps and Secrets
+  [ ] Create MongoDB StatefulSet/Deployment with PersistentVolumeClaim (PVC)
+  [ ] Create Backend Deployment and Service
+  [ ] Create Background Worker Deployment (or CronJob)
+  [ ] Create Frontend Deployment and Service
+  [ ] Configure readiness, liveness, and startup probes
+  [ ] Configure CPU/memory resource requests and limits
+  [ ] Configure Ingress and test routing/DNS
+  [ ] Practise rolling updates and rollbacks
+  [ ] Explore HorizontalPodAutoscaler (HPA)
+  [ ] Package manifests with Helm (optional/advanced)
+  [ ] Complete Phase 4 SRE interview Q&A review
+
+--------------------------------------------------------------------------------
+PHASE 5 - CI/CD, TERRAFORM & AWS CLOUD
+--------------------------------------------------------------------------------
+  [ ] Set up GitHub remote repository and branch protection basics
+  [ ] Add automated linting and tests
+  [ ] Create GitHub Actions CI workflow (test + build Docker images)
+  [ ] Push versioned Docker images to container registry (GHCR / ECR)
+  [ ] Plan cost-conscious AWS architecture (free-tier/low-cost aware)
+  [ ] Install and initialize Terraform
+  [ ] Write Terraform code for AWS networking/compute/storage infrastructure
+  [ ] Deploy application to AWS Kubernetes/cloud environment
+  [ ] Implement deployment verification and rollback strategy
+  [ ] Document teardown steps to avoid unexpected cloud bills
+  [ ] Complete Phase 5 SRE interview Q&A review
+
+--------------------------------------------------------------------------------
+PHASE 6 - PRODUCTION SRE & OBSERVABILITY
+--------------------------------------------------------------------------------
+  [ ] Expose Prometheus /metrics endpoint from backend & worker
+  [ ] Deploy Prometheus and scrape application + infrastructure metrics
+  [ ] Deploy Grafana and build operational dashboards
+  [ ] Configure Loki for centralized structured log aggregation
+  [ ] Define SLIs, SLOs, and Error Budgets
+  [ ] Configure Prometheus/Alertmanager alerts (symptom-based)
+  [ ] Write incident response runbooks for each failure mode
+  [ ] Run load/traffic test and observe behavior
+  [ ] Complete Phase 6 SRE interview Q&A review
+
+--------------------------------------------------------------------------------
+SRE FAILURE SCENARIOS TO PRACTISE & DOCUMENT
+--------------------------------------------------------------------------------
+  [ ] Scenario 1: News API / RSS feed becomes unavailable
+  [ ] Scenario 2: MongoDB becomes unavailable
+  [ ] Scenario 3: AI API responds slowly or times out
+  [ ] Scenario 4: Background worker crashes
+  [ ] Scenario 5: News ingestion stops unexpectedly
+  [ ] Scenario 6: Application containers restart repeatedly (CrashLoop)
+  [ ] Scenario 7: Kubernetes Pods become unhealthy
+  [ ] Scenario 8: Application traffic increases (scaling & bottlenecks)
+  [ ] Scenario 9: A new deployment introduces a bug (rollback drill)
+  [ ] Scenario 10: Database storage becomes unavailable or runs out of space
+
+--------------------------------------------------------------------------------
+PORTFOLIO & INTERVIEW DELIVERABLES
+--------------------------------------------------------------------------------
+  [ ] Professional GitHub repository with clean commit history
+  [ ] Detailed README with setup, usage, and screenshots
+  [ ] Architecture diagrams
+  [ ] Deployment documentation (Docker, K8s, AWS/Terraform)
+  [ ] Monitoring dashboards (screenshots/JSON exports)
+  [ ] Troubleshooting guides and incident runbooks
+  [ ] Incident reports and blameless postmortems
+  [ ] Resume-ready project bullet points
+  [ ] Comprehensive SRE interview Q&A sheet based on this project
+
+--------------------------------------------------------------------------------
+SESSION LOG
+--------------------------------------------------------------------------------
+- 2026-12-28: Initialized tracker; verified Node (v22.16.0), npm (11.5.2),
+  and Git (2.44.0.windows.1); detected parent Git repo at C:/Users/AVIJIT.
+================================================================================
