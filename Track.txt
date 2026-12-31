@@ -9,130 +9,136 @@ Legend:
   [~] In Progress
   [ ] Pending
 
-Last Updated: 2026-12-28
-Current Phase: Phase 1 - MVP Application
-Current Task:  Initialize isolated Git repository (git init -b main)
+Last Updated: 2026-12-31
+Current Phase: Phase 4 (Polish) / Phase 2 (AI Key) / Phase 5 (GitHub Actions CI)
+Current Task:  Push updated Track.txt; pick next: GitHub Actions CI, Gemini AI key, or K8s rollout/rollback drills
 
 --------------------------------------------------------------------------------
 PHASE 1 - MVP APPLICATION
 --------------------------------------------------------------------------------
 Milestone 1.1 - Environment & Git Setup
-  [x] Verify Node.js version (v22.16.0)
-  [x] Verify npm version (11.5.2)
-  [x] Verify Git version (2.44.0.windows.1)
-  [x] Check Git repository root (caught home dir C:/Users/AVIJIT/.git)
-  [~] Initialize isolated Git repository in project folder (git init -b main)
-  [ ] Create .gitignore (exclude node_modules, .env, logs, dist, etc.)
-  [ ] Create base folder structure (backend/, frontend/, docs/, etc.)
-  [ ] Create initial README.md and first Git commit
+  [x] Verify Node.js version (v22.16.0) - 2026-12-28
+  [x] Verify npm version (11.5.2) - 2026-12-28
+  [x] Verify Git version (2.44.0.windows.1) - 2026-12-28
+  [x] Check Git repository root (caught home dir C:/Users/AVIJIT/.git) - 2026-12-28
+  [x] Initialize isolated Git repository in project folder (git init -b main) - 2026-12-31
+  [x] Create .gitignore (exclude node_modules, .env, logs, dist, etc.) - 2026-12-31
+  [x] Create base folder structure (backend/, frontend/, docs/, docker/, k8s/, terraform/, monitoring/, .github/workflows/) - 2026-12-31
+  [x] Create initial README.md and first Git commit (f2eeb48) - 2026-12-31
 
 Milestone 1.2 - Backend Skeleton & Health Check
-  [ ] Initialize Node.js project in backend/ (npm init)
-  [ ] Install backend dependencies (express, cors, dotenv, etc.)
-  [ ] Create backend folder structure (config, models, routes, services, jobs)
-  [ ] Create .env.example and local .env configuration
-  [ ] Implement environment variable validation & structured logging
-  [ ] Create Express server entry point (src/server.js)
-  [ ] Add /health endpoint and basic error-handling middleware
-  [ ] Test backend server and /health endpoint locally
+  [x] Initialize Node.js project in backend/ (package.json) - 2026-12-31
+  [x] Install backend dependencies (express ^5.3.0, cors, dotenv, nodemon devDep) - 2026-12-31
+  [x] Create backend folder structure (config, models, routes, services, jobs, utils) - 2026-12-31
+  [x] Create .env.example and local .env configuration (gitignored verified) - 2026-12-31
+  [x] Implement environment variable config & structured JSON logger - 2026-12-31
+  [x] Create Express server entry point (src/server.js) with CORS & error handlers - 2026-12-31
+  [x] Add /health, /health/live, and /health/ready endpoints - 2026-12-31
+  [x] Test backend server and /health endpoints locally - 2026-12-31
 
 Milestone 1.3 - MongoDB Connection & Article Schema
-  [ ] Choose and set up MongoDB (local or MongoDB Atlas free tier)
-  [ ] Install Mongoose and configure database connection with retry/error logs
-  [ ] Design Article schema (title, summary, originalUrl, source, category, publishedAt)
-  [ ] Add unique constraint / deduplication index on originalUrl
-  [ ] Update /health endpoint to reflect MongoDB connection status
-  [ ] Verify MongoDB connection and schema locally
+  [x] Set up MongoDB Atlas connection (dedicated ai_news_reporter DB) - 2026-12-31
+  [x] Install Mongoose and configure database connection with event/error logs - 2026-12-31
+  [x] Design Article & DailyBriefing schemas (originalUrl unique index) - 2026-12-31
+  [x] Add unique constraint / deduplication index on originalUrl - 2026-12-31
+  [x] Update /health and /health/ready endpoints to reflect MongoDB connection status - 2026-12-31
+  [x] Verify MongoDB Atlas connection and schema live - 2026-12-31
 
 Milestone 1.4 - News Ingestion Service
-  [ ] Select reliable news provider(s) (RSS feeds and/or free-tier News API)
-  [ ] Install RSS/HTTP parsing dependencies
-  [ ] Implement news fetching service for categories (Technology, Business, World, India, Sports)
-  [ ] Validate external API/RSS responses and handle malformed items
-  [ ] Implement deduplication logic before saving to MongoDB
-  [ ] Handle external provider timeouts, failures, and rate limits
-  [ ] Test ingestion script and verify saved articles in MongoDB
+  [x] Select reliable AI RSS feeds (TechCrunch AI, MIT Tech Review, The Verge AI, Google News AI) - 2026-12-31
+  [x] Install rss-parser dependency - 2026-12-31
+  [x] Implement AI-only news fetching service (pivoted from 5 BBC categories) - 2026-12-31
+  [x] Validate external RSS responses and handle malformed items - 2026-12-31
+  [x] Implement deduplication logic ($setOnInsert upsert) before saving to MongoDB - 2026-12-31
+  [x] Handle external provider timeouts (8s), Promise.allSettled isolation, overlap lock - 2026-12-31
+  [x] Test ingestion and verify saved AI articles in MongoDB Atlas - 2026-12-31
 
 Milestone 1.5 - News REST API
-  [ ] Create GET /api/news endpoint (sorted by latest published date)
-  [ ] Add category filtering query parameter (?category=Technology)
-  [ ] Add pagination support (?page=1&limit=20)
-  [ ] Add GET /api/categories endpoint
-  [ ] Validate query parameters and return consistent error responses
-  [ ] Test all API endpoints and edge cases
+  [x] Create GET /api/news endpoint (AI-only, sorted by latest published date) - 2026-12-31
+  [x] Add pagination support (?page=1&limit=12) and input validation - 2026-12-31
+  [x] Create GET /api/briefing/today endpoint (single cached daily AI briefing) - 2026-12-31
+  [x] Create POST /api/news/ingest manual trigger (overlap lock returns 409) - 2026-12-31
+  [x] Validate query parameters and return consistent JSON error responses - 2026-12-31
+  [x] Test live API endpoints and edge cases (CORS, 409, /health) - 2026-12-31
 
 Milestone 1.6 - Scheduled Background Worker
-  [ ] Create scheduled ingestion job (periodic fetch)
-  [ ] Ensure graceful shutdown handling (SIGINT / SIGTERM)
-  [ ] Add ingestion logging (fetched, inserted, skipped duplicates, failed)
-  [ ] Verify duplicate articles are not created across repeated runs
-  [ ] Add simple ingestion status tracking (last successful run)
+  [x] Create scheduled ingestion job (node-cron, standalone & embedded modes) - 2026-12-31
+  [x] Ensure graceful shutdown handling (SIGINT / SIGTERM) - 2026-12-31
+  [x] Add structured ingestion logging (fetched, inserted, skipped, failedFeeds) - 2026-12-31
+  [x] Verify duplicate articles are not created across repeated runs - 2026-12-31
+  [x] Add ingestion status tracking (lastRunAt, lastSuccessAt, lastStats, lastError) - 2026-12-31
 
-Milestone 1.7 - React + Vite Frontend (Inshorts-style UI)
-  [ ] Initialize React + Vite project in frontend/
-  [ ] Configure styling (CSS or Tailwind CSS)
-  [ ] Build API client service using environment-based API URL
-  [ ] Build responsive NewsCard component (headline, short summary, source, date, link)
-  [ ] Build CategoryBar component (All, Technology, Business, World, India, Sports)
-  [ ] Add loading, empty, and error states
-  [ ] Add attribution notice clearly linking to original news sources
-  [ ] Test responsive layout on desktop and mobile viewports
+Milestone 1.7 - React + Vite Frontend (Daily AI Briefing UI)
+  [x] Initialize React + Vite project in frontend/ - 2026-12-31
+  [x] Configure clean editorial styling (src/index.css) - 2026-12-31
+  [x] Build API client service (env-based VITE_API_BASE_URL with ?? for Nginx proxy) - 2026-12-31
+  [x] Build single Daily AI News Briefing view (BriefingCard.jsx, replaced multi-card feed) - 2026-12-31
+  [x] Add loading skeleton, empty, and error states - 2026-12-31
+  [x] Add attribution notice clearly linking to original news sources - 2026-12-31
+  [x] Verify Vite production build (npm run build) - 2026-12-31
 
 Milestone 1.8 - MVP End-to-End Test & Review
-  [ ] Run backend, MongoDB, worker, and frontend together end-to-end
-  [ ] Verify news ingestion, deduplication, category filters, and source links
-  [ ] Update README.md with local setup instructions
+  [x] Run backend, MongoDB Atlas, worker, and frontend together end-to-end - 2026-12-31
+  [x] Verify news ingestion, deduplication, briefing view, and source links - 2026-12-31
+  [x] Update README.md with local setup & Daily AI Briefing architecture - 2026-12-31
   [ ] Complete Phase 1 SRE interview Q&A review
 
 --------------------------------------------------------------------------------
 PHASE 2 - AI CAPABILITIES
 --------------------------------------------------------------------------------
-  [ ] Select AI API provider (free-tier/low-cost) and configure key server-side
-  [ ] Implement AI summarization service (Inshorts-style short summary)
-  [ ] Implement concise headline generation
-  [ ] Label AI-generated summaries clearly (do not present as verified facts)
-  [ ] Preserve original article text/link and source attribution
-  [ ] Avoid duplicate summaries and unnecessary AI API calls (cache/flag in DB)
-  [ ] Implement AI API timeouts, retries, and graceful fallback
-  [ ] Add daily news briefing feature/endpoint and UI view
+  [ ] Select AI API provider (e.g., Gemini free tier) and configure AI_API_KEY server-side
+  [~] Implement AI summarization service (structured RSS digest + plug-in hook built)
+  [ ] Implement AI concise headline generation
+  [x] Label digest/AI-generated summaries clearly (transparent mode badge) - 2026-12-31
+  [x] Preserve original article links and source attribution - 2026-12-31
+  [x] Avoid duplicate daily briefings (DailyBriefing unique dateKey cache in DB) - 2026-12-31
+  [~] Implement AI API timeouts, retries, and graceful fallback (fallback built; API call pending)
+  [x] Add daily news briefing endpoint (/api/briefing/today) and UI view - 2026-12-31
   [ ] Complete Phase 2 SRE interview Q&A review
 
 --------------------------------------------------------------------------------
 PHASE 3 - DOCKER & CONTAINERIZATION
 --------------------------------------------------------------------------------
-  [ ] Write Dockerfile for backend (multi-stage, non-root user, health check)
-  [ ] Write Dockerfile for frontend (multi-stage build, non-root nginx/server)
-  [ ] Add .dockerignore files for backend and frontend
-  [ ] Create Docker Compose setup (frontend, backend, worker, MongoDB)
-  [ ] Configure persistent volume for MongoDB data
-  [ ] Configure container health checks and restart policies
-  [ ] Manage environment variables securely (no hardcoded secrets)
-  [ ] Test full stack locally via Docker Compose
+  [x] Write Dockerfile for backend (node:22-alpine, non-root node user, HEALTHCHECK) - 2026-12-31
+  [x] Write Dockerfile for frontend (multi-stage build, non-root nginx-unprivileged:8080) - 2026-12-31
+  [x] Add nginx.conf reverse proxy (/api and /health -> backend:5000, security headers) - 2026-12-31
+  [x] Add .dockerignore files for backend and frontend - 2026-12-31
+  [x] Create docker-compose.yml (backend, standalone worker, frontend, optional local-db mongo) - 2026-12-31
+  [x] Configure persistent volume definition for optional local MongoDB - 2026-12-31
+  [x] Configure container health checks (service_healthy ordering) and restart policies - 2026-12-31
+  [x] Manage env vars securely (env_file runtime injection; verified 0 .env in image) - 2026-12-31
+  [x] Test full 3-container stack via Docker Compose & verify non-root (whoami -> node) - 2026-12-31
+  [x] Commit Phase 3 Docker setup (7641980) - 2026-12-31
   [ ] Complete Phase 3 SRE interview Q&A review
 
 --------------------------------------------------------------------------------
 PHASE 4 - KUBERNETES (k3d Local Cluster)
 --------------------------------------------------------------------------------
-  [ ] Install and verify kubectl, k3d (and Helm when needed)
-  [ ] Create local k3d cluster
-  [ ] Create Kubernetes Namespace for the project
-  [ ] Create ConfigMaps and Secrets
-  [ ] Create MongoDB StatefulSet/Deployment with PersistentVolumeClaim (PVC)
-  [ ] Create Backend Deployment and Service
-  [ ] Create Background Worker Deployment (or CronJob)
-  [ ] Create Frontend Deployment and Service
-  [ ] Configure readiness, liveness, and startup probes
-  [ ] Configure CPU/memory resource requests and limits
-  [ ] Configure Ingress and test routing/DNS
-  [ ] Practise rolling updates and rollbacks
-  [ ] Explore HorizontalPodAutoscaler (HPA)
+  [x] Verify kubectl (v1.37.0) and k3d (v5.9.0) - 2026-12-31
+  [x] Start existing 3-node k3d cluster (sre-cluster: 1 server + 2 agents) - 2026-12-31
+  [x] Import local Docker images into k3d nodes - 2026-12-31
+  [x] Create Kubernetes Namespace (k8s/01-namespace.yaml -> ai-news) - 2026-12-31
+  [x] Create ConfigMap (k8s/02-configmap.yaml) and Secret (ai-news-secret via CLI, no Git leak) - 2026-12-31
+  [ ] Create MongoDB StatefulSet/Deployment with PersistentVolumeClaim (PVC) (optional for Scenario 10)
+  [x] Create Backend Deployment (2 replicas, non-root UID 1000) and ClusterIP Service - 2026-12-31
+  [x] Create Worker Deployment (1 replica, Recreate strategy) - 2026-12-31
+  [x] Create Frontend Deployment (2 replicas, non-root UID 101) and ClusterIP Service - 2026-12-31
+  [x] Configure startup, readiness, and liveness probes - 2026-12-31
+  [x] Configure CPU/memory resource requests and limits - 2026-12-31
+  [x] Configure Traefik Ingress (k8s/06-ingress.yaml) and verify end-to-end /health - 2026-12-31
+  [x] Verify standalone worker Pod logs (50 fetched, 3 new, 47 skipped, 0 failed) - 2026-12-31
+  [x] Commit k8s manifests to Git - 2026-12-31
+  [x] Practise live self-healing Pod kill drill (zero downtime, ReplicaSet recreated Pod) - 2026-12-31
+  [ ] Practise rolling updates and rollbacks (kubectl rollout status / undo)
+  [ ] Explore scaling & HorizontalPodAutoscaler (HPA)
   [ ] Package manifests with Helm (optional/advanced)
   [ ] Complete Phase 4 SRE interview Q&A review
 
 --------------------------------------------------------------------------------
 PHASE 5 - CI/CD, TERRAFORM & AWS CLOUD
 --------------------------------------------------------------------------------
-  [ ] Set up GitHub remote repository and branch protection basics
+  [x] Create GitHub remote repository and push main branch (no secrets in history) - 2026-12-31
+  [ ] Configure branch protection basics on GitHub
   [ ] Add automated linting and tests
   [ ] Create GitHub Actions CI workflow (test + build Docker images)
   [ ] Push versioned Docker images to container registry (GHCR / ECR)
@@ -148,9 +154,9 @@ PHASE 5 - CI/CD, TERRAFORM & AWS CLOUD
 PHASE 6 - PRODUCTION SRE & OBSERVABILITY
 --------------------------------------------------------------------------------
   [ ] Expose Prometheus /metrics endpoint from backend & worker
-  [ ] Deploy Prometheus and scrape application + infrastructure metrics
-  [ ] Deploy Grafana and build operational dashboards
-  [ ] Configure Loki for centralized structured log aggregation
+  [ ] Scrape app metrics with Prometheus (already running in default namespace)
+  [ ] Build Grafana dashboards (Grafana already running in default namespace)
+  [ ] Verify Loki/Promtail centralized structured log aggregation for ai-news namespace
   [ ] Define SLIs, SLOs, and Error Budgets
   [ ] Configure Prometheus/Alertmanager alerts (symptom-based)
   [ ] Write incident response runbooks for each failure mode
@@ -158,15 +164,23 @@ PHASE 6 - PRODUCTION SRE & OBSERVABILITY
   [ ] Complete Phase 6 SRE interview Q&A review
 
 --------------------------------------------------------------------------------
+MINOR CLEANUP & SECURITY BACKLOG
+--------------------------------------------------------------------------------
+  [ ] SECURITY: Rotate MongoDB Atlas database user password (was pasted in chat on 2026-12-31)
+  [ ] Fix Mongoose deprecation warning (new: true -> returnDocument: 'after' in aiSummarizer.js)
+  [ ] Disable X-Powered-By header in Express (app.disable('x-powered-by'))
+  [ ] Log CORS rejections at warn level instead of unhandled_error
+
+--------------------------------------------------------------------------------
 SRE FAILURE SCENARIOS TO PRACTISE & DOCUMENT
 --------------------------------------------------------------------------------
   [ ] Scenario 1: News API / RSS feed becomes unavailable
-  [ ] Scenario 2: MongoDB becomes unavailable
+  [~] Scenario 2: MongoDB becomes unavailable (observed live ECONNREFUSED on 2026-12-31; formal RCA pending)
   [ ] Scenario 3: AI API responds slowly or times out
   [ ] Scenario 4: Background worker crashes
   [ ] Scenario 5: News ingestion stops unexpectedly
   [ ] Scenario 6: Application containers restart repeatedly (CrashLoop)
-  [ ] Scenario 7: Kubernetes Pods become unhealthy
+  [~] Scenario 7: Kubernetes Pods become unhealthy (self-healing Pod kill drill completed; formal RCA pending)
   [ ] Scenario 8: Application traffic increases (scaling & bottlenecks)
   [ ] Scenario 9: A new deployment introduces a bug (rollback drill)
   [ ] Scenario 10: Database storage becomes unavailable or runs out of space
@@ -174,8 +188,8 @@ SRE FAILURE SCENARIOS TO PRACTISE & DOCUMENT
 --------------------------------------------------------------------------------
 PORTFOLIO & INTERVIEW DELIVERABLES
 --------------------------------------------------------------------------------
-  [ ] Professional GitHub repository with clean commit history
-  [ ] Detailed README with setup, usage, and screenshots
+  [~] Professional GitHub repository with clean commit history (live at github.com/Avijitpal/ai-news-reporter)
+  [~] Detailed README with setup, usage, and screenshots (text done; screenshots pending)
   [ ] Architecture diagrams
   [ ] Deployment documentation (Docker, K8s, AWS/Terraform)
   [ ] Monitoring dashboards (screenshots/JSON exports)
@@ -189,4 +203,13 @@ SESSION LOG
 --------------------------------------------------------------------------------
 - 2026-12-28: Initialized tracker; verified Node (v22.16.0), npm (11.5.2),
   and Git (2.44.0.windows.1); detected parent Git repo at C:/Users/AVIJIT.
+- 2026-12-31: HUGE SESSION! Built & verified full Phase 1 MERN app (MongoDB Atlas,
+  structured JSON logs, /health/live & /health/ready, nodemon); pivoted to AI-only
+  RSS feeds (TechCrunch AI, MIT Tech Review, The Verge AI, Google News AI) with a
+  single Daily AI News Briefing UI; built & verified 3-container non-root Docker
+  Compose stack (backend, worker, frontend w/ Nginx reverse proxy); deployed to
+  3-node k3d cluster (ai-news namespace, ConfigMap, Secret, probes, limits, Traefik
+  Ingress) and verified live self-healing Pod deletion drill; verified zero secrets
+  in Git history and pushed main to https://github.com/Avijitpal/ai-news-reporter.
+  Reminder: rotate MongoDB Atlas password next session!
 ================================================================================
