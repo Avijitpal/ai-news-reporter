@@ -195,7 +195,7 @@ PORTFOLIO & INTERVIEW DELIVERABLES
   [ ] Deployment documentation (Docker, K8s, AWS/Terraform)
   [ ] Monitoring dashboards (screenshots/JSON exports)
   [ ] Troubleshooting guides and incident runbooks
-  [ ] Incident reports and blameless postmortems
+  [x] Incident reports and blameless postmortems (docs/INCIDENTS.txt - 8 real incidents + drills) - 2027-01-01
   [ ] Resume-ready project bullet points
   [ ] Comprehensive SRE interview Q&A sheet based on this project
 
@@ -221,5 +221,7 @@ SESSION LOG
   in require path) -> Kubernetes protected healthy Pods -> diagnosed via
   kubectl logs --previous -> executed rollout undo -> smoke-tested locally ->
   built & imported ai-news-backend:v3 -> zero-downtime RollingUpdate succeeded
-  (2/2 Running, 0 restarts). Committed locally (push from Git Bash next).
+  (2/2 Running, 0 restarts). Created docs/INCIDENTS.txt documenting all 8 real
+  incidents & drills. Shut down k3d cluster, standalone container, and Docker Desktop
+  cleanly. Push docs/INCIDENTS.txt & Track.txt from Git Bash next session.
 ================================================================================
