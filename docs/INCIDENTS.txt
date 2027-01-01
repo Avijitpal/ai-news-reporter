@@ -1,0 +1,380 @@
+================================================================================
+AI NEWS REPORTER - SRE INCIDENT LOG & BLAMELESS POSTMORTEMS
+================================================================================
+Repository : https://github.com/Avijitpal/ai-news-reporter
+Maintainer : Avijit Pal
+Format     : Real incidents encountered, diagnosed, and resolved while building,
+             containerizing, and operating the AI News Reporter MERN app on
+             Docker Compose and a 3-node k3d Kubernetes cluster.
+
+Note: No passwords, API keys, or connection strings are recorded in this file.
+================================================================================
+
+--------------------------------------------------------------------------------
+INCIDENT 01 - Parent Home Directory Detected as Git Repository
+--------------------------------------------------------------------------------
+Date      : 2026-12-28
+Severity  : Low (Prevented High Security Risk)
+Status    : Resolved
+Component : Local Git / Repository Isolation
+
+Symptoms:
+- Terminal prompt displayed "(master)" inside an empty project directory.
+
+Root Cause:
+- A .git directory already existed in the user's home folder (C:/Users/AVIJIT).
+  Running `git add .` without an isolated repository risked tracking unrelated
+  or sensitive files (SSH keys, credentials, Documents).
+
+Investigation Commands:
+- git rev-parse --show-toplevel   (returned C:/Users/AVIJIT)
+
+Fix:
+- Initialized a dedicated, isolated Git repository inside the project folder
+  using `git init -b main` without modifying C:/Users/AVIJIT/.git.
+- Created .gitignore (blocking .env, node_modules, dist, logs) before the
+  first commit and verified with `git check-ignore -v backend/.env`.
+
+Prevention:
+- Always verify repo root before staging or committing files.
+- Always configure .gitignore before creating secrets or installing packages.
+
+Interview Talking Point:
+- Checking repository boundaries and .gitignore upfront prevents accidental
+  secret leaks and broken CI/CD context paths.
+
+
+--------------------------------------------------------------------------------
+INCIDENT 02 - MongoDB Connection Refused on Initial Backend Startup
+--------------------------------------------------------------------------------
+Date      : 2026-12-31
+Severity  : Medium (Gracefully Degraded)
+Status    : Resolved
+Component : Backend API / Database Connectivity
+
+Symptoms:
+- Structured JSON logs showed:
+  - "message": "mongodb_initial_connect_failed"
+  - "error": "connect ECONNREFUSED ::1:27017, connect ECONNREFUSED 127.0.0.1:27017"
+  - "message": "ingestion_skipped_db_disconnected"
+- API server stayed alive with dbConnected: false.
+
+Root Cause:
+- backend/.env still pointed to default mongodb://localhost:27017, and no
+  local MongoDB server (mongod) was installed or listening on port 27017.
+
+Investigation Commands:
+- Reviewed backend JSON logs.
+- Checked local availability of mongod (`Get-Command mongod`).
+
+Fix:
+- Connected backend to a managed MongoDB Atlas cluster using a dedicated
+  database name (ai_news_reporter) stored securely in gitignored backend/.env.
+- Verified recovery via `curl -i http://localhost:5000/health` (HTTP 200 OK,
+  database.connected: true, all 5 feeds fetched in 1.77s, 0 failures).
+
+What Worked Well:
+- App did not crash; /health/live stayed 200 while /health/ready returned 503.
+- Worker safely skipped ingestion instead of crashing on an unavailable DB.
+
+Prevention:
+- Validate database connectivity in /health/ready and add automatic retry
+  logic (implemented later in Incident 08).
+
+Interview Talking Point:
+- Demonstrated graceful degradation when a database dependency is unavailable
+  and separation between liveness (/health/live) and readiness (/health/ready).
+
+
+--------------------------------------------------------------------------------
+INCIDENT 03 - Frontend "Failed to fetch" Due to Port Fallback & CORS Block
+--------------------------------------------------------------------------------
+Date      : 2026-12-31
+Severity  : Low (Local Environment)
+Status    : Resolved
+Component : Frontend (Vite) / Backend CORS
+
+Symptoms:
+- Browser UI displayed: "Could not load news: Failed to fetch"
+- No backend JSON error body reached the UI.
+
+Root Cause:
+- Vite detected port 5173 was already in use and fell back to port 5174.
+- Backend CORS policy only allowed CORS_ORIGIN=http://localhost:5173.
+- Backend rejected requests from http://localhost:5174 with HTTP 403
+  ("Origin not allowed by CORS") and omitted Access-Control-Allow-Origin.
+- Browsers mask CORS rejections as a generic "Failed to fetch" error.
+
+Investigation Commands:
+- Checked backend structured JSON logs ("error": "Origin not allowed by CORS").
+- Checked listening ports:
+  Get-NetTCPConnection -State Listen -LocalPort 5000,5173,5174
+  (confirmed backend on 5000, frontend on 5174, nothing on 5173).
+
+Fix:
+- Stopped duplicate Vite instance / matched CORS_ORIGIN to the active origin.
+- Permanent architecture fix in Phase 3/4: placed Nginx in front of React to
+  reverse-proxy /api/ and /health to http://backend:5000 on the same origin,
+  eliminating CORS errors entirely inside Docker and Kubernetes.
+
+Prevention / Follow-Up:
+- Log expected 403 CORS rejections at warn level rather than unhandled_error
+  so they do not pollute error alerts in production.
+
+Interview Talking Point:
+- Diagnosed a masked browser CORS error by correlating active listening ports
+  with structured backend logs, then eliminated cross-origin calls via an
+  Nginx reverse proxy.
+
+
+--------------------------------------------------------------------------------
+INCIDENT 04 - Docker Engine Pipe Unavailable & Empty Compose File
+--------------------------------------------------------------------------------
+Date      : 2026-12-31
+Severity  : Low (Environment Setup)
+Status    : Resolved
+Component : Docker Desktop / WSL / Build Context
+
+Symptoms:
+- `docker info` failed with:
+  "failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine"
+- `tasklist | grep -i docker` returned "tasklist: command not found".
+- `docker compose build` reported "empty compose file".
+
+Root Cause:
+1. Docker Desktop daemon was not started yet on Windows.
+2. Terminal had switched from Git Bash (MINGW64) to WSL Ubuntu Linux, where
+   Windows command `tasklist` does not exist.
+3. All 6 Docker config files had been cleared/reverted to 0 bytes in the editor.
+
+Investigation Commands:
+- docker context ls
+- Get-Item docker-compose.yml, backend\Dockerfile, frontend\Dockerfile, ...
+
+Fix:
+- Started Docker Desktop until "Engine running" and verified server version.
+- Recreated and saved all 6 Docker files cleanly:
+  backend/.dockerignore, backend/Dockerfile, frontend/.dockerignore,
+  frontend/Dockerfile, frontend/nginx.conf, docker-compose.yml.
+- Updated frontend/src/services/api.js from `||` to `??` so an empty
+  VITE_API_BASE_URL="" uses same-origin Nginx proxying in Docker.
+- Verified builds succeeded and non-root execution (`whoami` -> `node`).
+
+Prevention:
+- Always confirm daemon status (`docker info`) and check file sizes when
+  switching shells or editors.
+
+
+--------------------------------------------------------------------------------
+INCIDENT 05 - Port 8080 Conflict Between Docker Compose & k3d Load Balancer
+--------------------------------------------------------------------------------
+Date      : 2026-12-31
+Severity  : Low (Planned Transition)
+Status    : Resolved
+Component : Host Networking / k3d
+
+Symptoms:
+- `k3d cluster start sre-cluster` failed on helper node k3d-sre-cluster-serverlb:
+  "Bind for 0.0.0.0:8080 failed: port is already allocated"
+
+Root Cause:
+- The running Docker Compose container `ai-news-frontend` was already bound to
+  host port 8080, which k3d's Traefik load balancer also required.
+
+Fix:
+- Ran `docker compose down` to stop and remove Compose containers while
+  preserving built images (ai-news-backend:local, ai-news-frontend:local).
+- Restarted `k3d cluster start sre-cluster` cleanly; all 3 nodes ready.
+
+Prevention:
+- Stop Docker Compose before starting k3d when both share host port 8080, or
+  bind Compose to a separate port (e.g., 8081:8080).
+
+Interview Talking Point:
+- Two services cannot bind the same host IP:port; stopping Compose cleanly
+  freed port 8080 while keeping local images cached for k3d import.
+
+
+--------------------------------------------------------------------------------
+INCIDENT 06 - Missing 06-ingress.yaml & WSL Git Config / Auth Friction
+--------------------------------------------------------------------------------
+Date      : 2026-12-31
+Severity  : Low
+Status    : Resolved
+Component : Kubernetes Ingress / Git Workflow
+
+Symptoms:
+- After `kubectl apply -f .` inside k8s/, `kubectl get ingress -n ai-news`
+  returned "No resources found in ai-news namespace."
+- `git commit` in WSL failed with "Author identity unknown".
+- `git push -u origin main` in WSL prompted for GitHub HTTPS username/password.
+
+Root Cause:
+- k8s/06-ingress.yaml had not yet been created/saved in the k8s/ directory.
+- WSL maintains a separate ~/.gitconfig and credential helper from Windows
+  Git Bash (Git Credential Manager).
+
+Investigation Commands:
+- kubectl get ingress -n ai-news
+- ls -la (inside k8s/)
+- git remote -v
+
+Fix:
+- Created and saved k8s/06-ingress.yaml (ingressClassName: traefik) and
+  applied it; verified ADDRESS populated across all 3 cluster nodes and
+  `curl -i http://localhost:8080/health` returned HTTP 200 OK via Nginx.
+- Configured WSL Git identity (`git config --global user.name / user.email`).
+- Verified zero .env files and zero mongodb+srv strings in Git history before
+  running `git push -u origin main` via Git Bash (Git Credential Manager).
+
+Prevention:
+- Verify expected resources explicitly after `kubectl apply` and scan Git
+  history before pushing to a public repository.
+
+
+--------------------------------------------------------------------------------
+INCIDENT 07 - Backend Pod Stuck at 0/1 Running After Cluster Restart
+--------------------------------------------------------------------------------
+Date      : 2027-01-01
+Severity  : High (Mitigated by HA Replicas & Readiness Probe - Zero Downtime)
+Status    : Resolved (Permanent Fix Deployed in v3)
+Component : Kubernetes / Backend MongoDB Connection (backend/src/config/db.js)
+Maps To   : SRE Scenarios #2 (MongoDB Unavailable) & #7 (Pod Unhealthy)
+
+Symptoms:
+- `kubectl get pods -n ai-news -l app=backend` showed:
+  - backend-544797584c-85zb7   1/1   Running   1 (87m ago)   23h   (Healthy)
+  - backend-544797584c-xj66d   0/1   Running   1 (87m ago)   22h   (Unready!)
+- Pod remained unready for ~87 minutes with zero user-facing outage.
+
+Root Cause:
+- Both Pods restarted when the host/Docker resumed (Last State: Terminated,
+  Reason: Unknown, Exit Code: 255).
+- During startup, DNS/network to MongoDB Atlas was momentarily unavailable.
+- `connectDB()` in backend/src/config/db.js called `mongoose.connect()` only
+  ONCE, caught the error, logged dbConnected: false, and never retried.
+- Because /health/live kept returning 200 OK, kubelet never restarted the Pod.
+- Because /health/ready kept returning 503 Service Unavailable, kubelet kept
+  the Pod out of Service endpoints indefinitely.
+
+Investigation Commands:
+- kubectl get pods -n ai-news -l app=backend
+- kubectl describe pod backend-544797584c-xj66d -n ai-news
+- kubectl logs backend-544797584c-xj66d -n ai-news --tail=30
+- kubectl logs backend-544797584c-xj66d -n ai-news | head -n 15
+
+Immediate Fix:
+- Deleted the stuck Pod (`kubectl delete pod backend-544797584c-xj66d -n ai-news`).
+- ReplicaSet created replacement Pod backend-544797584c-sg4bv, which connected
+  to MongoDB Atlas and returned to 1/1 Running.
+
+Permanent Fix:
+- Rewrote backend/src/config/db.js with automatic reconnection and exponential
+  backoff (5s -> 10s -> 20s -> 30s max), single-timer guard (no overlapping
+  retries), and clean timer cancellation on SIGINT/SIGTERM shutdown.
+- Once MongoDB connects, readyState becomes 1, /health/ready flips from 503 to
+  200, and Kubernetes automatically re-adds the Pod to traffic.
+
+What Worked Well:
+- Having 2 replicas + separate /health/live and /health/ready probes prevented
+  both user downtime and a restart storm during transient DB unavailability.
+
+Interview Talking Point:
+- "After a node restart, one Pod got stuck 0/1 Running for 87 minutes because
+  our initial DB connect had no retry loop while liveness kept returning 200.
+  Readiness protected users with zero downtime. I recovered the Pod, then
+  permanently fixed it with exponential backoff retry and rolled it out safely."
+
+
+--------------------------------------------------------------------------------
+INCIDENT 08 - CrashLoopBackOff on ai-news-backend:v2 Rollout & Live Rollback
+--------------------------------------------------------------------------------
+Date      : 2027-01-01
+Severity  : High (Blocked by RollingUpdate - Zero Downtime)
+Status    : Resolved (Rolled Back, Fixed Forward in v3)
+Component : Kubernetes Deployment / Backend Module Import
+Maps To   : SRE Scenarios #6 (CrashLoopBackOff) & #9 (Bad Deployment Rollback)
+
+Symptoms:
+- `kubectl rollout status deployment/backend -n ai-news` hung at:
+  "Waiting for deployment 'backend' rollout to finish: 1 out of 2 new replicas..."
+- `kubectl get pods -n ai-news -l app=backend` showed:
+  - backend-544797584c-85zb7   1/1   Running            (old :local - healthy)
+  - backend-544797584c-sg4bv   1/1   Running            (old :local - healthy)
+  - backend-6487b5698b-48hcw   0/1   CrashLoopBackOff   (new :v2 - 5 restarts)
+
+Root Cause:
+- A typo in backend/src/config/db.js line 3 required './utils/logger' instead
+  of '../utils/logger' (wrong relative path from src/config/).
+- No automated smoke test ran before building the :v2 Docker image.
+
+Investigation Commands:
+- kubectl rollout status deployment/backend -n ai-news
+- kubectl get pods -n ai-news -l app=backend
+- kubectl logs backend-6487b5698b-48hcw -n ai-news --previous
+  (revealed: Error: Cannot find module './utils/logger' at /app/src/config/db.js:3:16)
+
+Immediate Mitigation (Rollback First):
+- Executed `kubectl rollout undo deployment/backend deployment/worker -n ai-news`
+  to restore clean :local revision immediately and remove the crashing :v2 Pod.
+
+Fix Forward:
+1. Corrected require path in backend/src/config/db.js to '../utils/logger'.
+2. Smoke-tested locally BEFORE building Docker image:
+   `node -e "require('./backend/src/config/db'); console.log('db.js OK')"`
+3. Built new immutable image tag `ai-news-backend:v3` (reusing cached npm layers).
+4. Imported `ai-news-backend:v3` into k3d (`k3d image import`).
+5. Updated k8s/03-backend.yaml and k8s/04-worker.yaml declaratively to :v3.
+6. Applied and verified:
+   - `kubectl rollout status deployment/backend -n ai-news`
+     -> deployment "backend" successfully rolled out
+   - `kubectl get pods -n ai-news -l app=backend`
+     -> 2/2 Running, 0 RESTARTS (zero downtime!).
+
+Prevention / Action Items:
+- Add GitHub Actions CI workflow (Phase 5) to run `node --check`, module-load
+  smoke tests, and frontend build BEFORE Docker images are ever built.
+- Always use immutable versioned image tags (:v2, :v3, Git SHA) instead of
+  overwriting :local so rollbacks remain fast and reliable.
+
+Interview Talking Point:
+- "During a :v2 rollout, a missing dot in a relative require caused
+  CrashLoopBackOff. Kubernetes RollingUpdate halted at the first bad Pod so
+  users saw zero downtime. I used `kubectl logs --previous` to find the exact
+  line, rolled back with `rollout undo`, added a pre-build smoke test, and
+  rolled forward cleanly with :v3."
+
+
+--------------------------------------------------------------------------------
+ADDITIONAL DRILLS, CATCHES & HYGIENE LOG
+--------------------------------------------------------------------------------
+1. Live Self-Healing Pod Deletion Drill (2026-12-31)
+   - Deleted Pod `backend-544797584c-844v7` in namespace `ai-news`.
+   - Peer Pod `backend-544797584c-85zb7` kept serving traffic (zero downtime).
+   - ReplicaSet automatically created replacement Pod `backend-544797584c-xj66d`
+     to restore desired replicas: 2.
+
+2. Data Quality Catch - Google News RSS Duplicate Summaries (2026-12-31)
+   - Live API check of /api/briefing/today revealed Google News RSS summaries
+     repeated article headlines instead of providing unique descriptions.
+   - Updated aiSummarizer.js to prioritize articles with distinct summaries
+     (TechCrunch AI, MIT Tech Review, The Verge AI) first.
+
+3. Overlap Lock Verification (2026-12-31)
+   - Rapid duplicate POST /api/news/ingest returned HTTP 409 Conflict, proving
+     the in-memory ingestion lock prevented concurrent duplicate syncs.
+
+4. Security Action Item - Credential Rotation (OPEN)
+   - MongoDB Atlas database user password was pasted into chat during initial
+     local debugging on 2026-12-31.
+   - Verified NOT present anywhere in Git files or Git history.
+   - ACTION REQUIRED: Rotate password in MongoDB Atlas, update backend/.env,
+     update k8s Secret (`ai-news-secret`) via dry-run apply, and run
+     `kubectl rollout restart deployment/backend deployment/worker -n ai-news`.
+
+5. Tech Debt Observations (OPEN)
+   - Mongoose warning in worker logs: replace `new: true` with
+     `returnDocument: 'after'` in backend/src/services/aiSummarizer.js.
+   - Disable `X-Powered-By: Express` header in backend/src/server.js.
+   - Change CORS rejection log level from unhandled_error to warn.
+================================================================================
