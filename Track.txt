@@ -9,9 +9,9 @@ Legend:
   [~] In Progress
   [ ] Pending
 
-Last Updated: 2026-12-31
-Current Phase: Phase 4 (Polish) / Phase 2 (AI Key) / Phase 5 (GitHub Actions CI)
-Current Task:  Push updated Track.txt; pick next: GitHub Actions CI, Gemini AI key, or K8s rollout/rollback drills
+Last Updated: 2027-01-01
+Current Phase: Phase 5 (GitHub Actions CI) / Phase 2 (Gemini AI Key) / Phase 6 (Observability)
+Current Task:  Run git push (from Git Bash); pick next: GitHub Actions CI, Postmortem doc, Gemini AI key, or Prometheus/Grafana
 
 --------------------------------------------------------------------------------
 PHASE 1 - MVP APPLICATION
@@ -109,7 +109,7 @@ PHASE 3 - DOCKER & CONTAINERIZATION
   [x] Manage env vars securely (env_file runtime injection; verified 0 .env in image) - 2026-12-31
   [x] Test full 3-container stack via Docker Compose & verify non-root (whoami -> node) - 2026-12-31
   [x] Commit Phase 3 Docker setup (7641980) - 2026-12-31
-  [ ] Complete Phase 3 SRE interview Q&A review
+  [x] Complete Phase 3 SRE interview Q&A review (Dockerfile vs Image vs Container, multi-stage, Nginx, HEALTHCHECK, docker run, logs) - 2027-01-01
 
 --------------------------------------------------------------------------------
 PHASE 4 - KUBERNETES (k3d Local Cluster)
@@ -129,7 +129,8 @@ PHASE 4 - KUBERNETES (k3d Local Cluster)
   [x] Verify standalone worker Pod logs (50 fetched, 3 new, 47 skipped, 0 failed) - 2026-12-31
   [x] Commit k8s manifests to Git - 2026-12-31
   [x] Practise live self-healing Pod kill drill (zero downtime, ReplicaSet recreated Pod) - 2026-12-31
-  [ ] Practise rolling updates and rollbacks (kubectl rollout status / undo)
+  [x] Fix missing MongoDB startup retry loop (exponential backoff 5s->30s) & roll out v3 - 2027-01-01
+  [x] Practise rolling updates and rollbacks (caught :v2 CrashLoopBackOff, rollout undo, rolled forward :v3) - 2027-01-01
   [ ] Explore scaling & HorizontalPodAutoscaler (HPA)
   [ ] Package manifests with Helm (optional/advanced)
   [ ] Complete Phase 4 SRE interview Q&A review
@@ -175,14 +176,14 @@ MINOR CLEANUP & SECURITY BACKLOG
 SRE FAILURE SCENARIOS TO PRACTISE & DOCUMENT
 --------------------------------------------------------------------------------
   [ ] Scenario 1: News API / RSS feed becomes unavailable
-  [~] Scenario 2: MongoDB becomes unavailable (observed live ECONNREFUSED on 2026-12-31; formal RCA pending)
+  [x] Scenario 2: MongoDB becomes unavailable (caught stuck 0/1 Pod after restart; added retry/backoff in db.js) - 2027-01-01
   [ ] Scenario 3: AI API responds slowly or times out
   [ ] Scenario 4: Background worker crashes
   [ ] Scenario 5: News ingestion stops unexpectedly
-  [ ] Scenario 6: Application containers restart repeatedly (CrashLoop)
-  [~] Scenario 7: Kubernetes Pods become unhealthy (self-healing Pod kill drill completed; formal RCA pending)
+  [x] Scenario 6: Application containers restart repeatedly (diagnosed :v2 CrashLoopBackOff via --previous) - 2027-01-01
+  [x] Scenario 7: Kubernetes Pods become unhealthy (self-healing Pod kill + 0/1 readiness debugging) - 2027-01-01
   [ ] Scenario 8: Application traffic increases (scaling & bottlenecks)
-  [ ] Scenario 9: A new deployment introduces a bug (rollback drill)
+  [x] Scenario 9: A new deployment introduces a bug (live :v2 rollback via rollout undo, fixed forward :v3) - 2027-01-01
   [ ] Scenario 10: Database storage becomes unavailable or runs out of space
 
 --------------------------------------------------------------------------------
@@ -212,4 +213,13 @@ SESSION LOG
   Ingress) and verified live self-healing Pod deletion drill; verified zero secrets
   in Git history and pushed main to https://github.com/Avijitpal/ai-news-reporter.
   Reminder: rotate MongoDB Atlas password next session!
+- 2027-01-01: Deep-dive Docker & Kubernetes Q&A (multi-stage builds, Nginx &
+  nginx.conf, /app/dist, HEALTHCHECK, docker run, docker logs vs kubectl logs,
+  k3d, Secrets create/check/rotate, Pod status decoder). Live SRE incident drill:
+  caught stuck 0/1 Running backend Pod after restart -> added MongoDB retry with
+  exponential backoff (5s->30s) in db.js -> :v2 hit CrashLoopBackOff (missing dot
+  in require path) -> Kubernetes protected healthy Pods -> diagnosed via
+  kubectl logs --previous -> executed rollout undo -> smoke-tested locally ->
+  built & imported ai-news-backend:v3 -> zero-downtime RollingUpdate succeeded
+  (2/2 Running, 0 restarts). Committed locally (push from Git Bash next).
 ================================================================================
