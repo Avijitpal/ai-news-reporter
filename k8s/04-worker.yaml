@@ -22,7 +22,7 @@ spec:
         runAsUser: 1000
       containers:
         - name: worker
-          image: ai-news-backend:local
+          image: ai-news-backend:v3
           imagePullPolicy: IfNotPresent
           command: ["node", "src/jobs/ingestWorker.js"]
           envFrom:

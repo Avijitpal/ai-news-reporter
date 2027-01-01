@@ -20,7 +20,7 @@ spec:
         runAsUser: 1000
       containers:
         - name: backend
-          image: ai-news-backend:local
+          image: ai-news-backend:v3
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 5000
